@@ -309,9 +309,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       return Column(
                         children:
                             vouchers.map((v) {
-                              final expired = v.expiryDate.isBefore(
-                                DateTime.now(),
-                              );
+                              final expired = v.expired; // Sydney day, expiry day inclusive
                               final used = v.used == true;
 
                               return Padding(

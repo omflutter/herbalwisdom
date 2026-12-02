@@ -1,3 +1,5 @@
+import '../../../common/utils/sydney_time.dart';
+
 class Voucher {
   final String id;
   final String title;
@@ -38,9 +40,11 @@ class Voucher {
     this.position = 999999,
   });
 
-  /// Derived flags
-  bool get expired => expiryDate.isBefore(DateTime.now());
-  bool get active => !expired && !used;
+  /// Derived flags — Sydney calendar days, expiry day inclusive.
+  /// "Expires 30/11" = usable until 11:59pm on 30 Nov Sydney time, on any device timezone.
+  bool get expired => SydneyTime.isPastDay(expiryDate);
+  bool get started => SydneyTime.hasStarted(startDate);
+  bool get active => started && !expired && !used;
 
   // ---------- JSON helper ----------
 
@@ -48,10 +52,11 @@ class Voucher {
     Map<String, dynamic> json, {
     String? listType, // "ACTIVE" or "USED" (optional hint from API call)
   }) {
+    // start_date / expiry_date are Sydney calendar days ("yyyy-MM-dd", sometimes with a time).
+    // Keep only the day, so the phone's timezone can't shift it.
     DateTime _parseDate(dynamic v) {
-      final s = (v ?? '').toString().trim();
-      if (s.isEmpty) return DateTime.now();
-      return DateTime.tryParse(s) ?? DateTime.now(); // handles "yyyy-MM-dd" and "yyyy-MM-dd HH:mm:ss"
+      final day = SydneyTime.parseDay(v) ?? SydneyTime.today();
+      return DateTime(day.year, day.month, day.day);
     }
 
     final usedStr = (json['used_date_time'] ?? '').toString().trim();
